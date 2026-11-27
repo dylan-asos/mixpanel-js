@@ -1,6 +1,6 @@
 /* eslint camelcase: "off" */
 import {Config, TARGETING_FILENAME} from './config';
-import { MAX_RECORDING_MS, _, console, userAgent, document, navigator, slice, NOOP_FUNC, JSONStringify, safewrap } from './utils';
+import { MAX_RECORDING_MS, _, console, userAgent, document, navigator, slice, NOOP_FUNC, JSONStringify, safewrap, generateTraceparent } from './utils';
 import { window } from './window';
 import { Autocapture } from './autocapture';
 import { FeatureFlagManager } from './flags';
@@ -870,9 +870,18 @@ MixpanelLib.prototype._send_request = function(url, data, options, callback) {
             var req = new XMLHttpRequest();
             req.open(options.method, url, true);
 
-            var headers = this.get_config('xhr_headers');
+            var headers = _.extend({}, this.get_config('xhr_headers'));
             if (use_post) {
                 headers['Content-Type'] = 'application/x-www-form-urlencoded';
+            }
+            var callerSuppliedTraceparent = false;
+            _.each(headers, function(headerValue, headerName) {
+                if (headerName.toLowerCase() === 'traceparent') {
+                    callerSuppliedTraceparent = true;
+                }
+            });
+            if (!callerSuppliedTraceparent) {
+                headers['traceparent'] = generateTraceparent();
             }
             _.each(headers, function(headerValue, headerName) {
                 req.setRequestHeader(headerName, headerValue);
