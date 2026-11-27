@@ -874,11 +874,8 @@ MixpanelLib.prototype._send_request = function(url, data, options, callback) {
             if (use_post) {
                 headers['Content-Type'] = 'application/x-www-form-urlencoded';
             }
-            var callerSuppliedTraceparent = false;
-            _.each(headers, function(headerValue, headerName) {
-                if (headerName.toLowerCase() === 'traceparent') {
-                    callerSuppliedTraceparent = true;
-                }
+            var callerSuppliedTraceparent = Object.keys(headers).some(function(headerName) {
+                return headerName.toLowerCase() === 'traceparent';
             });
             if (!callerSuppliedTraceparent) {
                 headers['traceparent'] = generateTraceparent();
